@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "LeaderboardRecord": {
+      "title": "LeaderboardRecord",
+      "description": "Public global arcade leaderboard record per authenticated player (contains no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pilot": {
+          "type": "string",
+          "description": "Player arcade callsign shown on the leaderboard.",
+          "minLength": 1,
+          "maxLength": 18
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "Highest career/race score achieved."
+        },
+        "totalKills": {
+          "type": "integer",
+          "description": "Cumulative opponent vehicles destroyed."
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Cumulative race victories."
+        },
+        "bestTimeSec": {
+          "type": "number",
+          "description": "Fastest race finish duration in seconds."
+        },
+        "mode": {
+          "type": "string",
+          "description": "Mode of the best run.",
+          "enum": ["race", "elimination", "destruction", "openworld"],
+          "maxLength": 16
+        },
+        "trackId": {
+          "type": "string",
+          "description": "Track of the best run.",
+          "enum": ["canyon", "night", "coast"],
+          "maxLength": 16
+        },
+        "vehicleId": {
+          "type": "string",
+          "description": "Vehicle used in the best run.",
+          "enum": ["interceptor", "muscle", "buggy", "juggernaut", "hypercar"],
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "pilot",
+        "bestScore",
+        "totalKills",
+        "wins",
+        "bestTimeSec",
+        "mode",
+        "trackId",
+        "vehicleId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leaderboard/{playerId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardRecord"
+      },
+      "description": "Global leaderboard records keyed by verified player UID."
+    }
+  }
+}

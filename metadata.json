@@ -1,0 +1,6 @@
+{
+  "name": "Asfalto Rojo",
+  "description": "Videojuego 3D de carreras, combate vehicular y destrucción en un circuito desértico al atardecer con autos armados, nitro, misiles teledirigidos y rivales con IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

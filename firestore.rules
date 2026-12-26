@@ -1,0 +1,125 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(playerId) {
+      return isVerifiedUser() && request.auth.uid == playerId;
+    }
+
+    function isValidLeaderboardRecord(data, playerId) {
+      return data.keys().hasAll([
+          'uid',
+          'pilot',
+          'bestScore',
+          'totalKills',
+          'wins',
+          'bestTimeSec',
+          'mode',
+          'trackId',
+          'vehicleId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'pilot',
+          'bestScore',
+          'totalKills',
+          'wins',
+          'bestTimeSec',
+          'mode',
+          'trackId',
+          'vehicleId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == playerId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.pilot is string
+        && data.pilot.size() >= 1
+        && data.pilot.size() <= 18
+        && data.bestScore is number
+        && data.bestScore >= 0
+        && data.bestScore <= 99999999
+        && data.totalKills is int
+        && data.totalKills >= 0
+        && data.totalKills <= 999999
+        && data.wins is int
+        && data.wins >= 0
+        && data.wins <= 999999
+        && data.bestTimeSec is number
+        && data.bestTimeSec >= 0
+        && data.bestTimeSec <= 86400
+        && data.mode is string
+        && data.mode.size() <= 16
+        && data.mode in ['race', 'elimination', 'destruction', 'openworld']
+        && data.trackId is string
+        && data.trackId.size() <= 16
+        && data.trackId in ['canyon', 'night', 'coast']
+        && data.vehicleId is string
+        && data.vehicleId.size() <= 16
+        && data.vehicleId in ['interceptor', 'muscle', 'buggy', 'juggernaut', 'hypercar']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /leaderboard/{playerId} {
+      allow get: if isValidId(playerId) && resource.data.bestScore >= 0;
+      allow list: if resource.data.bestScore >= 0 && request.query.limit <= 20;
+
+      allow create: if isOwner(playerId)
+        && isValidId(playerId)
+        && isValidLeaderboardRecord(incoming(), playerId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(playerId)
+        && isValidId(playerId)
+        && isValidLeaderboardRecord(incoming(), playerId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pilot',
+          'bestScore',
+          'totalKills',
+          'wins',
+          'bestTimeSec',
+          'mode',
+          'trackId',
+          'vehicleId',
+          'updatedAt'
+        ])
+        && incoming().bestScore >= existing().bestScore
+        && incoming().totalKills >= existing().totalKills
+        && incoming().wins >= existing().wins;
+
+      allow delete: if false;
+    }
+  }
+}
